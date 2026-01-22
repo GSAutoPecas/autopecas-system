@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Teste Sistema G&S</title>
+</head>
+<body>
+    <h1>Teste de Funcionalidade</h1>
+    <button onclick="testarSalvamento()">Testar Salvamento</button>
+    <button onclick="testarCarregamento()">Testar Carregamento</button>
+    <div id="resultado"></div>
+
+    <script src="database.js"></script>
+    <script>
+        function testarSalvamento() {
+            // Testar salvamento de peça
+            const peca = {
+                codigo: 'TEST-001',
+                codigoBarras: '123456789',
+                nome: 'Peça de Teste',
+                categoria: 'Teste',
+                quantidade: 10,
+                quantidadeMinima: 1,
+                precoCusto: 100.00,
+                precoBalcao: 155.00,
+                precoParceiro: 130.00,
+                precoVenda: 155.00,
+                descricao: 'Teste de salvamento'
+            };
+            
+            db.savePeca(peca);
+            
+            // Testar salvamento de cliente
+            const cliente = {
+                nome: 'Cliente Teste',
+                telefone: '(53) 99999-9999',
+                isParceiro: false
+            };
+            
+            db.saveCliente(cliente);
+            
+            document.getElementById('resultado').innerHTML = '<p style="color: green;">Dados salvos com sucesso!</p>';
+        }
+        
+        function testarCarregamento() {
+            const pecas = db.getPecas();
+            const clientes = db.getClientes();
+            
+            let html = '<h3>Dados Carregados:</h3>';
+            html += '<p>Peças: ' + pecas.length + '</p>';
+            html += '<p>Clientes: ' + clientes.length + '</p>';
+            
+            if (pecas.length > 0) {
+                html += '<h4>Última Peça:</h4>';
+                const ultima = pecas[pecas.length - 1];
+                html += '<pre>' + JSON.stringify(ultima, null, 2) + '</pre>';
+            }
+            
+            document.getElementById('resultado').innerHTML = html;
+        }
+    </script>
+</body>
+</html>

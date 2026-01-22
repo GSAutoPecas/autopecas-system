@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestão - Auto Peças</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Barra Superior -->
+    <header class="top-bar">
+        <div class="logo">
+            <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" alt="G&S" id="logoImg" style="height: 40px; margin-right: 10px; display: none;">
+            <h1 style="color: var(--primary-color); font-weight: bold;">G&S <span style="color: var(--dark-gray);">AUTO PEÇAS</span></h1>
+        </div>
+        <div class="user-info">
+            <span id="currentDate"></span>
+            <span id="statusSalvo" style="color: var(--success-color); margin: 0 15px; font-size: 0.85rem; display: none;">
+                 Dados salvos
+            </span>
+            <button onclick="backupDatabase()" class="btn-backup" style="background: var(--primary-color);">Backup</button>
+        </div>
+    </header>
+
+    <!-- Menu Lateral -->
+    <nav class="sidebar">
+        <ul>
+            <li onclick="showSection('dashboard')" class="active">
+                <span class="icon"></span> Dashboard
+            </li>
+            <li onclick="showSection('vendas')">
+                <span class="icon"></span> Vendas
+            </li>
+            <li onclick="showSection('orcamentos')">
+                <span class="icon"></span> Orçamentos
+            </li>
+            <li onclick="showSection('estoque')">
+                <span class="icon"></span> Estoque
+            </li>
+            <li onclick="showSection('clientes')">
+                <span class="icon"></span> Clientes
+            </li>
+            <li onclick="showSection('parceiros')">
+                <span class="icon"></span> Mecânicos Parceiros
+            </li>
+            <li onclick="showSection('compatibilidade')">
+                <span class="icon"></span> Compatibilidade
+            </li>
+            <li onclick="showSection('relatorios')">
+                <span class="icon"></span> Relatórios
+            </li>
+            <li onclick="showSection('configuracoes')">
+                <span class="icon"></span> Configurações
+            </li>
+        </ul>
+    </nav>
+
+    <!-- Conteúdo Principal -->
+    <main class="main-content">
+        
+        <!-- DASHBOARD -->
+        <section id="dashboard" class="section active">
+            <h2>Dashboard</h2>
+            <div class="dashboard-grid">
+                <div class="card card-green">
+                    <h3>Vendas Hoje</h3>
+                    <p class="big-number" id="vendasHoje">R$ 0,00</p>
+                    <small id="qtdVendasHoje">0 vendas</small>
+                </div>
+                <div class="card card-blue">
+                    <h3>Vendas Mês</h3>
+                    <p class="big-number" id="vendasMes">R$ 0,00</p>
+                    <small id="qtdVendasMes">0 vendas</small>
+                </div>
+                <div class="card card-orange">
+                    <h3>Estoque Crítico</h3>
+                    <p class="big-number" id="estoqueCritico">0</p>
+                    <small>peças abaixo do mínimo</small>
+                </div>
+                <div class="card card-red">
+                    <h3>Parceiros em Débito</h3>
+                    <p class="big-number" id="parceirosDebito">R$ 0,00</p>
+                    <small id="qtdParceirosDebito">0 mecânicos</small>
+                </div>
+            </div>
+
+            <div class="dashboard-tables">
+                <div class="card">
+                    <h3> Peças com Estoque Baixo</h3>
+                    <div class="table-container">
+                        <table id="tabelaEstoqueBaixo">
+                            <thead>
+                                <tr>
+                                    <th>Código</th>
+                                    <th>Peça</th>
+                                    <th>Qtd Atual</th>
+                                    <th>Mínimo</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h3> Parceiros com Débitos Vencidos</h3>
+                    <div class="table-container">
+                        <table id="tabelaDebitosVencidos">
+                            <thead>
+                                <tr>
+                                    <th>Mecânico</th>
+                                    <th>Valor Devido</th>
+                                    <th>Dias Atraso</th>
+                                    <th>Ação</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VENDAS -->
+        <section id="vendas" class="section">
+            <h2>Nova Venda</h2>
+            <div class="form-container">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Cliente</label>
+                        <select id="vendaCliente" onchange="verificarTipoCliente(this.value)">
+                            <option value="">Selecione o cliente</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Tipo de Venda</label>
+                        <select id="vendaTipo">
+                            <option value="balcao">À Vista (Balcão)</option>
+                            <option value="parceiro">Crédito (Parceiro)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Forma de Pagamento</label>
+                        <select id="vendaFormaPagamento">
+                            <option value="dinheiro">Dinheiro</option>
+                            <option value="pix">PIX</option>
+                            <option value="debito">Cartão Débito</option>
+                            <option value="credito">Cartão Crédito</option>
+                            <option value="prazo">A Prazo</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="busca-peca">
+                    <input type="text" id="buscaPecaVenda" placeholder="Buscar peça por código, código de barras ou nome..." onkeyup="buscarPecaParaVenda(this.value)">
+                    <div id="resultadoBuscaPeca" class="resultado-busca"></div>
+                </div>
+
+                <div class="itens-venda">
+                    <h3>Itens da Venda</h3>
+                    <table id="tabelaItensVenda">
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Peça</th>
+                                <th>Qtd</th>
+                                <th>Preço Unit.</th>
+                                <th>Subtotal</th>
+                                <th>Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                    <div class="total-venda">
+                        <h3>Total: <span id="totalVenda">R$ 0,00</span></h3>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button onclick="limparVenda()" class="btn-secondary">Limpar</button>
+                    <button onclick="finalizarVenda()" class="btn-primary">Finalizar Venda</button>
+                </div>
+            </div>
+
+            <div class="historico-vendas">
+                <h3>Histórico de Vendas Hoje</h3>
+                <div class="table-container">
+                    <table id="tabelaVendas">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Data/Hora</th>
+                                <th>Cliente</th>
+                                <th>Tipo</th>
+                                <th>Valor</th>
+                                <th>Pagamento</th>
+                                <th>Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ORÇAMENTOS -->
+        <section id="orcamentos" class="section">
+            <h2>Orçamentos</h2>
+            <button onclick="novoOrcamento()" class="btn-primary">+ Novo Orçamento</button>
+            
+            <div class="table-container">
+                <table id="tabelaOrcamentos">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Data</th>
+                            <th>Cliente</th>
+                            <th>Valor</th>
+                            <th>Status</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ESTOQUE -->
+        <section id="estoque" class="section">
+            <h2>Controle de Estoque</h2>
+            <button onclick="novaPeca()" class="btn-primary">+ Adicionar Peça</button>
+            
+            <div class="filtros">
+                <input type="text" id="filtroEstoque" placeholder="Buscar por código, código de barras ou nome..." onkeyup="filtrarEstoque()">
+                <select id="filtroCategoria" onchange="filtrarEstoque()">
+                    <option value="">Todas as categorias</option>
+                </select>
+            </div>
+
+            <div class="table-container">
+                <table id="tabelaEstoque">
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Cód. Barras</th>
+                            <th>Nome</th>
+                            <th>Categoria</th>
+                            <th>Qtd</th>
+                            <th>Mín.</th>
+                            <th>Preço Custo</th>
+                            <th>Preço Balcão</th>
+                            <th>Preço Parceiro</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- CLIENTES -->
+        <section id="clientes" class="section">
+            <h2>Clientes</h2>
+            <button onclick="novoCliente()" class="btn-primary">+ Novo Cliente</button>
+            
+            <div class="filtros">
+                <input type="text" id="filtroCliente" placeholder="Buscar por nome ou telefone..." onkeyup="filtrarClientes()">
+            </div>
+
+            <div class="table-container">
+                <table id="tabelaClientes">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nome</th>
+                            <th>Telefone</th>
+                            <th>Tipo</th>
+                            <th>Última Compra</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- MECÂNICOS PARCEIROS -->
+        <section id="parceiros" class="section">
+            <h2>Mecânicos Parceiros</h2>
+            
+            <div class="parceiros-resumo">
+                <div class="card card-info">
+                    <h3>Total de Parceiros</h3>
+                    <p class="big-number" id="totalParceiros">0</p>
+                </div>
+                <div class="card card-warning">
+                    <h3>Total em Aberto</h3>
+                    <p class="big-number" id="totalAbertoParceiros">R$ 0,00</p>
+                </div>
+            </div>
+
+            <div class="parceiros-tabs-container">
+                <div class="parceiros-tabs" id="parceirosTabs">
+                    <!-- Abas serão geradas dinamicamente -->
+                </div>
+                <div class="parceiros-tab-content" id="parceirosTabContent">
+                    <!-- Conteúdo das abas será gerado dinamicamente -->
+                </div>
+            </div>
+        </section>
+
+        <!-- COMPATIBILIDADE -->
+        <section id="compatibilidade" class="section">
+            <h2>Compatibilidade de Peças</h2>
+            
+            <div class="busca-compatibilidade">
+                <h3>Buscar Peças por Veículo</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Marca</label>
+                        <input type="text" id="buscaMarca" placeholder="Ex: Volkswagen">
+                    </div>
+                    <div class="form-group">
+                        <label>Modelo</label>
+                        <input type="text" id="buscaModelo" placeholder="Ex: Gol">
+                    </div>
+                    <div class="form-group">
+                        <label>Ano</label>
+                        <input type="text" id="buscaAno" placeholder="Ex: 2015">
+                    </div>
+                    <div class="form-group">
+                        <label>Tipo de Peça</label>
+                        <input type="text" id="buscaTipoPeca" placeholder="Ex: Filtro de óleo">
+                    </div>
+                </div>
+                <button onclick="buscarCompatibilidade()" class="btn-primary">Buscar</button>
+            </div>
+
+            <div id="resultadoCompatibilidade" class="resultado-compatibilidade"></div>
+
+            <div class="cadastro-compatibilidade">
+                <h3>Cadastrar Compatibilidade</h3>
+                <button onclick="novaCompatibilidade()" class="btn-primary">+ Adicionar Compatibilidade</button>
+                
+                <div class="table-container">
+                    <table id="tabelaCompatibilidade">
+                        <thead>
+                            <tr>
+                                <th>Peça</th>
+                                <th>Marca Veículo</th>
+                                <th>Modelo</th>
+                                <th>Ano Inicial</th>
+                                <th>Ano Final</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- RELATÓRIOS -->
+        <section id="relatorios" class="section">
+            <h2>Relatórios</h2>
+            
+            <div class="relatorios-grid">
+                <div class="card card-relatorio" onclick="gerarRelatorioVendas()">
+                    <h3>Vendas por Período</h3>
+                    <p>Análise detalhada das vendas</p>
+                </div>
+                <div class="card card-relatorio" onclick="gerarRelatorioProdutos()">
+                    <h3>Produtos Mais Vendidos</h3>
+                    <p>Ranking de produtos</p>
+                </div>
+                <div class="card card-relatorio" onclick="gerarRelatorioInadimplencia()">
+                    <h3>Inadimplência</h3>
+                    <p>Parceiros em débito</p>
+                </div>
+                <div class="card card-relatorio" onclick="gerarRelatorioLucro()">
+                    <h3>Lucro/Margem</h3>
+                    <p>Análise de lucratividade</p>
+                </div>
+                <div class="card card-relatorio" onclick="gerarRelatorioEstoque()">
+                    <h3>Estoque</h3>
+                    <p>Posição atual do estoque</p>
+                </div>
+                <div class="card card-relatorio" onclick="gerarRelatorioClientes()">
+                    <h3>Clientes</h3>
+                    <p>Histórico de clientes</p>
+                </div>
+            </div>
+
+            <div id="areaRelatorio" class="area-relatorio"></div>
+        </section>
+
+        <!-- CONFIGURAÇÕES -->
+        <section id="configuracoes" class="section">
+            <h2>Configurações</h2>
+            
+            <div class="config-card">
+                <h3>Dados da Empresa</h3>
+                <div class="form-group">
+                    <label>Nome da Empresa</label>
+                    <input type="text" id="configNomeEmpresa">
+                </div>
+                <div class="form-group">
+                    <label>CNPJ</label>
+                    <input type="text" id="configCNPJ">
+                </div>
+                <div class="form-group">
+                    <label>Telefone</label>
+                    <input type="text" id="configTelefone">
+                </div>
+                <div class="form-group">
+                    <label>Endereço</label>
+                    <input type="text" id="configEndereco">
+                </div>
+                <button onclick="salvarConfiguracoes()" class="btn-primary">Salvar Configurações</button>
+            </div>
+
+            <div class="config-card">
+                <h3>Backup e Dados</h3>
+                <button onclick="backupDatabase()" class="btn-primary"> Fazer Backup Agora</button>
+                <button onclick="importarBackup()" class="btn-secondary"> Restaurar Backup</button>
+                <div class="info-box">
+                    <p> O sistema faz backup automático diariamente às 23:00</p>
+                    <p>Localização dos backups: <code>C:\AutoPecas\Backups\</code></p>
+                </div>
+            </div>
+
+            <div class="config-card">
+                <h3>Estoque Mínimo Padrão</h3>
+                <div class="form-group">
+                    <label>Quantidade Mínima Padrão</label>
+                    <input type="number" id="configEstoqueMinimo" value="1">
+                </div>
+                <button onclick="salvarConfiguracoes()" class="btn-primary">Salvar</button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODALS -->
+    <div id="modalOverlay" class="modal-overlay" onclick="fecharModal()"></div>
+    
+    <!-- Modal Cliente -->
+    <div id="modalCliente" class="modal">
+        <div class="modal-header">
+            <h2 id="tituloModalCliente">Novo Cliente</h2>
+            <button onclick="fecharModal()" class="btn-close">×</button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="clienteId">
+            <div class="form-group">
+                <label>Nome *</label>
+                <input type="text" id="clienteNome" required placeholder="Nome do cliente">
+            </div>
+            <div class="form-group">
+                <label>Telefone *</label>
+                <input type="text" id="clienteTelefone" required placeholder="(00) 00000-0000" maxlength="15" oninput="formatarTelefone(this)">
+            </div>
+            <div class="form-group checkbox-group">
+                <label>
+                    <input type="checkbox" id="clienteParceiro" onchange="toggleParceiro()">
+                    É Mecânico Parceiro
+                </label>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button onclick="fecharModal()" class="btn-secondary">Cancelar</button>
+            <button onclick="salvarCliente()" class="btn-primary">Salvar</button>
+        </div>
+    </div>
+
+    <!-- Modal Peça -->
+    <div id="modalPeca" class="modal">
+        <div class="modal-header">
+            <h2 id="tituloModalPeca">Nova Peça</h2>
+            <button onclick="fecharModal()" class="btn-close">×</button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="pecaId">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Código da Peça *</label>
+                    <input type="text" id="pecaCodigo" required placeholder="Ex: FO-123">
+                </div>
+                <div class="form-group">
+                    <label>Código de Barras</label>
+                    <input type="text" id="pecaCodigoBarras" placeholder="Use leitor ou digite">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Nome da Peça *</label>
+                <input type="text" id="pecaNome" required placeholder="Ex: Filtro de Óleo">
+            </div>
+            <div class="form-group">
+                <label>Categoria</label>
+                <input type="text" id="pecaCategoria" list="categorias" placeholder="Ex: Filtros, Freios...">
+                <datalist id="categorias"></datalist>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Quantidade *</label>
+                    <input type="number" id="pecaQuantidade" value="0" required>
+                </div>
+                <div class="form-group">
+                    <label>Quantidade Mínima</label>
+                    <input type="number" id="pecaQuantidadeMinima" value="1">
+                </div>
+            </div>
+            
+            <!-- Sistema de Preços com Porcentagem -->
+            <div class="preco-system">
+                <h4 style="margin: 15px 0 10px 0; color: var(--primary-color);">Sistema de Preços</h4>
+                <div class="form-group">
+                    <label>Preço de Custo *</label>
+                    <input type="number" id="pecaPrecoCusto" step="0.01" required placeholder="0.00" onchange="calcularPrecosDuplos()">
+                </div>
+                
+                <div class="precos-duplos">
+                    <div class="preco-item">
+                        <h5>Preço Balcão (55%)</h5>
+                        <input type="number" id="pecaPrecoBalcao" step="0.01" readonly placeholder="0.00" style="background: #f0f0f0; font-weight: bold; font-size: 1.1rem; color: var(--dark-gray);">
+                        <small class="preco-info-small">
+                            <strong>Lucro:</strong> <span id="infoLucroBalcao">R$ 0,00</span>
+                        </small>
+                    </div>
+                    
+                    <div class="preco-item">
+                        <h5>Preço Parceiro (30%)</h5>
+                        <input type="number" id="pecaPrecoParceiro" step="0.01" readonly placeholder="0.00" style="background: #f0f0f0; font-weight: bold; font-size: 1.1rem; color: var(--primary-color);">
+                        <small class="preco-info-small">
+                            <strong>Lucro:</strong> <span id="infoLucroParceiro">R$ 0,00</span>
+                        </small>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>Descrição/Observações</label>
+                <textarea id="pecaDescricao" rows="3" placeholder="Informações adicionais sobre a peça..."></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button onclick="fecharModal()" class="btn-secondary">Cancelar</button>
+            <button onclick="salvarPeca()" class="btn-primary">Salvar</button>
+        </div>
+    </div>
+
+    <!-- Modal Compatibilidade -->
+    <div id="modalCompatibilidade" class="modal">
+        <div class="modal-header">
+            <h2>Nova Compatibilidade</h2>
+            <button onclick="fecharModal()" class="btn-close">×</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label>Selecione a Peça *</label>
+                <select id="compPeca" required></select>
+            </div>
+            <div class="form-group">
+                <label>Marca do Veículo *</label>
+                <input type="text" id="compMarca" required>
+            </div>
+            <div class="form-group">
+                <label>Modelo *</label>
+                <input type="text" id="compModelo" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Ano Inicial *</label>
+                    <input type="number" id="compAnoInicial" required>
+                </div>
+                <div class="form-group">
+                    <label>Ano Final *</label>
+                    <input type="number" id="compAnoFinal" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Observações</label>
+                <textarea id="compObservacoes" rows="2"></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button onclick="fecharModal()" class="btn-secondary">Cancelar</button>
+            <button onclick="salvarCompatibilidade()" class="btn-primary">Salvar</button>
+        </div>
+    </div>
+
+    <!-- Modal Orçamento -->
+    <div id="modalOrcamento" class="modal modal-large">
+        <div class="modal-header">
+            <h2>Novo Orçamento</h2>
+            <button onclick="fecharModal()" class="btn-close">×</button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="orcamentoId">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Cliente *</label>
+                    <select id="orcamentoCliente" required></select>
+                </div>
+                <div class="form-group">
+                    <label>Validade (dias)</label>
+                    <input type="number" id="orcamentoValidade" value="7">
+                </div>
+            </div>
+
+            <div class="busca-peca">
+                <input type="text" id="buscaPecaOrcamento" placeholder="Buscar peça..." onkeyup="buscarPecaParaOrcamento(this.value)">
+                <div id="resultadoBuscaPecaOrcamento" class="resultado-busca"></div>
+            </div>
+
+            <div class="itens-venda">
+                <h3>Itens do Orçamento</h3>
+                <table id="tabelaItensOrcamento">
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Peça</th>
+                            <th>Qtd</th>
+                            <th>Preço Unit.</th>
+                            <th>Subtotal</th>
+                            <th>Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+                <div class="total-venda">
+                    <h3>Total: <span id="totalOrcamento">R$ 0,00</span></h3>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Observações</label>
+                <textarea id="orcamentoObservacoes" rows="3"></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button onclick="fecharModal()" class="btn-secondary">Cancelar</button>
+            <button onclick="salvarOrcamento()" class="btn-primary">Salvar Orçamento</button>
+        </div>
+    </div>
+
+    <!-- Modal Pagamento Parceiro -->
+    <div id="modalPagamentoParceiro" class="modal">
+        <div class="modal-header">
+            <h2>Registrar Pagamento</h2>
+            <button onclick="fecharModal()" class="btn-close">×</button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="pagamentoClienteId">
+            <div class="info-box">
+                <h3 id="pagamentoNomeParceiro"></h3>
+                <p>Saldo Devedor: <strong id="pagamentoSaldoDevedor"></strong></p>
+            </div>
+            <div class="form-group">
+                <label>Valor do Pagamento *</label>
+                <input type="number" id="pagamentoValor" step="0.01" required>
+            </div>
+            <div class="form-group">
+                <label>Forma de Pagamento *</label>
+                <select id="pagamentoFormaPagamento" required>
+                    <option value="dinheiro">Dinheiro</option>
+                    <option value="pix">PIX</option>
+                    <option value="debito">Cartão Débito</option>
+                    <option value="credito">Cartão Crédito</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Observações</label>
+                <textarea id="pagamentoObservacoes" rows="2"></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button onclick="fecharModal()" class="btn-secondary">Cancelar</button>
+            <button onclick="salvarPagamentoParceiro()" class="btn-primary">Confirmar Pagamento</button>
+        </div>
+    </div>
+
+    <!-- Modal Detalhes Parceiro -->
+    <div id="modalDetalhesParceiro" class="modal modal-large">
+        <div class="modal-header">
+            <h2 id="tituloDetalhesParceiro"></h2>
+            <button onclick="fecharModal()" class="btn-close">×</button>
+        </div>
+        <div class="modal-body">
+            <div class="parceiro-info">
+                <p><strong>Telefone:</strong> <span id="detalheTelefone"></span></p>
+                <p><strong>Saldo Devedor:</strong> <span id="detalheSaldo" class="valor-destaque"></span></p>
+            </div>
+
+            <h3>Histórico de Compras</h3>
+            <div class="table-container">
+                <table id="tabelaComprasParceiro">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Itens</th>
+                            <th>Valor</th>
+                            <th>Pago</th>
+                            <th>Saldo</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <h3>Histórico de Pagamentos</h3>
+            <div class="table-container">
+                <table id="tabelaPagamentosParceiro">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Valor</th>
+                            <th>Forma</th>
+                            <th>Observações</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button onclick="fecharModal()" class="btn-secondary">Fechar</button>
+        </div>
+    </div>
+
+    <!-- Modal Visualizar Venda -->
+    <div id="modalVisualizarVenda" class="modal modal-large">
+        <div class="modal-header" style="background: linear-gradient(135deg, var(--primary-color), var(--dark-gray)); color: white;">
+            <h2>Detalhes da Venda</h2>
+            <button onclick="fecharModal()" class="btn-close" style="color: white;">×</button>
+        </div>
+        <div class="modal-body">
+            <div id="conteudoVenda"></div>
+        </div>
+        <div class="modal-footer">
+            <button onclick="fecharModal()" class="btn-secondary">Fechar</button>
+            <button onclick="imprimirVenda()" class="btn-primary">Imprimir</button>
+        </div>
+    </div>
+
+    <script src="database.js"></script>
+    <script src="icons.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
